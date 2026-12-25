@@ -70,16 +70,17 @@ jobs:
         export LC_ALL=C
         lunch twrp_P963F05-eng
         make recoveryimage -j$(nproc --all)
+        test -f out/target/product/P963F05/recovery.img || { echo 'recovery.img missing'; find out/target/product -maxdepth 3 -type f -name '*.img' -print; exit 1; }
       working-directory: ${{ github.workspace }}/workspace
 
     - name: Collect artifacts
       run: |
-        mkdir -p ../out
-        recovery_img=$(find out -type f -name recovery.img -print -quit)
+        mkdir -p out
+        recovery_img=$(find workspace/out -type f -name recovery.img -print -quit)
         test -n "$recovery_img"
         echo "Found recovery image: $recovery_img"
-        cp "$recovery_img" ../out/twrp-recovery.img
-        ls -lh "$recovery_img" ../out/twrp-recovery.img
+        cp "$recovery_img" out/twrp-recovery.img
+        ls -lh "$recovery_img" out/twrp-recovery.img
 
     - name: Upload artifact
       uses: actions/upload-artifact@v4
