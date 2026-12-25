@@ -73,6 +73,21 @@ jobs:
         test -f out/target/product/P963F05/recovery.img || { echo 'recovery.img missing'; find out/target/product -maxdepth 3 -type f -name '*.img' -print; exit 1; }
       working-directory: ${{ github.workspace }}/workspace
 
+    - name: Wrap DTB in Spreadtrum DT table and re-sign recovery
+      run: |
+        cp workspace/out/target/product/P963F05/recovery.img workspace/recovery-built.img
+        python3 wrap_sprd_dt_table.py workspace/recovery-built.img --output workspace/recovery-body.img
+        python3 workspace/external/avb/avbtool.py add_hash_footer \
+          --image workspace/recovery-body.img \
+          --partition_name recovery \
+          --partition_size 41943040 \
+          --key workspace/external/avb/test/data/testkey_rsa4096.pem \
+          --algorithm SHA256_RSA4096 \
+          --rollback_index 1 \
+          --salt 19ba94899ebe2e1f3a9d0527d109806381184c3cef35396f7d3b6c1f37932a88
+        mv workspace/recovery-body.img workspace/out/target/product/P963F05/recovery.img
+        python3 workspace/external/avb/avbtool.py info_image --image workspace/out/target/product/P963F05/recovery.img | head -35
+
     - name: Collect artifacts
       run: |
         mkdir -p out
