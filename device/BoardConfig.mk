@@ -90,7 +90,8 @@ TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_USE_F2FS := true
 BOARD_HAS_NO_REAL_SDCARD := true
 RECOVERY_SDCARD_ON_DATA := true
-TW_MAX_BRIGHTNESS := 4000
+# The UA/B10 panel exposes /sys/class/backlight/sprd_backlight/max_brightness=255.
+TW_MAX_BRIGHTNESS := 255
 # UA/B10 panel exposes a 0..255 backlight range. 1500 makes TWRP write an
 # invalid brightness and is followed by repeated DRM atomic commit failures.
 TW_DEFAULT_BRIGHTNESS := 150
