@@ -81,10 +81,10 @@ BOARD_ZTE_DYNAMIC_PARTITIONS_SIZE := 4005560320
 # Platform
 TARGET_BOARD_PLATFORM := sp9863a
 
-# This device has a real recovery partition. U-Boot selects RECOVERY_PART
-# in recovery mode, so build and package a normal recovery image.
-BOARD_USES_RECOVERY_AS_BOOT := false
-TARGET_NO_RECOVERY := false
+# boot-test branch: package TWRP in the boot partition, like the working
+# SC9863A Realme trees. Normal boot will execute this recovery ramdisk.
+BOARD_USES_RECOVERY_AS_BOOT := true
+TARGET_NO_RECOVERY := true
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_USE_F2FS := true

@@ -1,9 +1,9 @@
-name: Build TWRP P963F05 recovery
+name: Build TWRP P963F05 as boot
 
 on:
   workflow_dispatch:
   push:
-    branches: [recovery-partition]
+    branches: [boot-test]
     paths:
       - 'device/**'
       - '.github/workflows/**'
@@ -63,53 +63,38 @@ jobs:
       with:
         swap-size-gb: 12
 
-    - name: Build recovery image
+    - name: Build boot image
       run: |
         source build/envsetup.sh
         export ALLOW_MISSING_DEPENDENCIES=true
         export LC_ALL=C
         lunch twrp_P963F05-eng
-        make recoveryimage -j$(nproc --all)
-        test -f out/target/product/P963F05/recovery.img || { echo 'recovery.img missing'; find out/target/product -maxdepth 3 -type f -name '*.img' -print; exit 1; }
+        make bootimage -j$(nproc --all)
+        test -f out/target/product/P963F05/boot.img || { echo 'boot.img missing'; find out/target/product -maxdepth 3 -type f -name '*.img' -print; exit 1; }
       working-directory: ${{ github.workspace }}/workspace
-
-    - name: Wrap DTB in Spreadtrum DT table and re-sign recovery
-      run: |
-        cp workspace/out/target/product/P963F05/recovery.img workspace/recovery-built.img
-        python3 wrap_sprd_dt_table.py workspace/recovery-built.img --output workspace/recovery-body.img
-        python3 workspace/external/avb/avbtool.py add_hash_footer \
-          --image workspace/recovery-body.img \
-          --partition_name recovery \
-          --partition_size 41943040 \
-          --key workspace/external/avb/test/data/testkey_rsa4096.pem \
-          --algorithm SHA256_RSA4096 \
-          --rollback_index 1 \
-          --salt 19ba94899ebe2e1f3a9d0527d109806381184c3cef35396f7d3b6c1f37932a88
-        mv workspace/recovery-body.img workspace/out/target/product/P963F05/recovery.img
-        python3 workspace/external/avb/avbtool.py info_image --image workspace/out/target/product/P963F05/recovery.img | head -35
 
     - name: Collect artifacts
       run: |
         mkdir -p out
-        recovery_img=$(find workspace/out -type f -name recovery.img -print -quit)
-        test -n "$recovery_img"
-        echo "Found recovery image: $recovery_img"
-        cp "$recovery_img" out/twrp-recovery.img
-        ls -lh "$recovery_img" out/twrp-recovery.img
+        boot_img=$(find workspace/out -type f -name boot.img -print -quit)
+        test -n "$boot_img"
+        echo "Found boot image: $boot_img"
+        cp "$boot_img" out/twrp-boot.img
+        ls -lh "$boot_img" out/twrp-boot.img
 
     - name: Upload artifact
       uses: actions/upload-artifact@v4
       with:
-        name: twrp-P963F05-recovery
-        path: out/twrp-recovery.img
+        name: twrp-P963F05-boot-test
+        path: out/twrp-boot.img
 
     - name: Upload to Release
       uses: softprops/action-gh-release@v2
       with:
-        files: out/twrp-recovery.img
-        name: "TWRP recovery P963F05 build ${{ github.run_id }}"
-        tag_name: "recovery-${{ github.run_id }}"
+        files: out/twrp-boot.img
+        name: "TWRP boot-test P963F05 build ${{ github.run_id }}"
+        tag_name: "boot-test-${{ github.run_id }}"
         body: |
-          TWRP 12.1 recovery image for ZTE Blade V2020 Smart (P963F05, SC9863A)
-          Method: normal recovery partition, 40 MiB recovery partition.
-          Do not flash this image to BOOT.
+          TWRP 12.1 boot-test image for ZTE Blade V2020 Smart (P963F05, SC9863A)
+          Method: recovery-as-boot, 35 MiB UA/B10 boot partition.
+          Flash only to BOOT after saving the current Magisk boot.
