@@ -91,7 +91,9 @@ TARGET_USERIMAGES_USE_F2FS := true
 BOARD_HAS_NO_REAL_SDCARD := true
 RECOVERY_SDCARD_ON_DATA := true
 TW_MAX_BRIGHTNESS := 4000
-TW_DEFAULT_BRIGHTNESS := 1500
+# UA/B10 panel exposes a 0..255 backlight range. 1500 makes TWRP write an
+# invalid brightness and is followed by repeated DRM atomic commit failures.
+TW_DEFAULT_BRIGHTNESS := 150
 TW_BRIGHTNESS_PATH := "/sys/class/backlight/sprd_backlight/brightness"
 TW_INCLUDE_FASTBOOTD := true
 TW_EXCLUDE_DEFAULT_USB_INIT := false
@@ -136,7 +138,7 @@ BOARD_AVB_RECOVERY_ROLLBACK_INDEX_LOCATION := 2
 # TWRP Configuration
 TW_THEME := portrait_hdpi
 TW_EXTRA_LANGUAGES := false
-TW_SCREEN_BLANK_ON_BOOT := true
+TW_SCREEN_BLANK_ON_BOOT := false
 TW_INPUT_BLACKLIST := "hbtp_vm"
 TW_USE_TOOLBOX := true
 TW_DEVICE_VERSION := P963F05-by-OdiNoKIY-KoT
