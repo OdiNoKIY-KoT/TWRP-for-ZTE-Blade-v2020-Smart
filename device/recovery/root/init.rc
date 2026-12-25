@@ -58,6 +58,9 @@ on late-init
     trigger post-fs
     trigger post-fs-data
 
+    # Diagnostic marker: proves recovery reached late-init after mounting cache.
+    write /cache/twrp_diag_started recovery-init
+
     # Load properties from /system/ + /factory after fs mount. Place
     # this in another action so that the load will be scheduled after the prior
     # issued fs triggers have completed.
