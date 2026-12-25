@@ -74,9 +74,9 @@ jobs:
 
     - name: Collect artifacts
       run: |
-        mkdir -p out
-        cp workspace/out/target/product/P963F05/recovery.img out/twrp-recovery.img
-        ls -la workspace/out/target/product/P963F05/ | head -40
+        mkdir -p ../out
+        cp out/target/product/P963F05/recovery.img ../out/twrp-recovery.img
+        ls -la out/target/product/P963F05/ | head -40
 
     - name: Upload artifact
       uses: actions/upload-artifact@v4
