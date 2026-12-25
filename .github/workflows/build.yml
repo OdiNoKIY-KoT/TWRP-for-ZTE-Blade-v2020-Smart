@@ -63,6 +63,13 @@ jobs:
       with:
         swap-size-gb: 12
 
+    - name: Apply Unisoc legacy DRM backend
+      run: |
+        test -f workspace/bootable/recovery/minuitwrp/graphics_drm.cpp
+        cp device/prebuilt/graphics_drm.cpp.sprd_legacy_kms_fixed \
+          workspace/bootable/recovery/minuitwrp/graphics_drm.cpp
+      working-directory: ${{ github.workspace }}
+
     - name: Build boot image
       run: |
         source build/envsetup.sh
