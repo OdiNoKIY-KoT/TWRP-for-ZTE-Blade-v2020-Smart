@@ -75,8 +75,11 @@ jobs:
     - name: Collect artifacts
       run: |
         mkdir -p ../out
-        cp out/target/product/P963F05/recovery.img ../out/twrp-recovery.img
-        ls -la out/target/product/P963F05/ | head -40
+        recovery_img=$(find out -type f -name recovery.img -print -quit)
+        test -n "$recovery_img"
+        echo "Found recovery image: $recovery_img"
+        cp "$recovery_img" ../out/twrp-recovery.img
+        ls -lh "$recovery_img" ../out/twrp-recovery.img
 
     - name: Upload artifact
       uses: actions/upload-artifact@v4
