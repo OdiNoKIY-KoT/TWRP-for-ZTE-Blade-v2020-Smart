@@ -80,34 +80,28 @@ jobs:
         test -f out/target/product/P963F05/recovery.img || { echo 'recovery.img missing'; find out/target/product -maxdepth 3 -type f -name '*.img' -print; exit 1; }
       working-directory: ${{ github.workspace }}/workspace
 
-    - name: Wrap DTB in Spreadtrum DT table and re-sign recovery
+    - name: Validate stock recovery layout and re-sign recovery
       run: |
         cp workspace/out/target/product/P963F05/recovery.img workspace/recovery-built.img
-        python3 wrap_sprd_dt_table.py workspace/recovery-built.img --output workspace/recovery-body.img
         python3 - <<'PY'
+        from pathlib import Path
         import struct
-        p = 'workspace/recovery-body.img'
-        b = bytearray(open(p, 'rb').read())
-        page = struct.unpack_from('<I', b, 36)[0]
-        rec_dtbo_size = struct.unpack_from('<I', b, 0x660)[0]
-        rec_dtbo_offset = struct.unpack_from('<Q', b, 0x664)[0]
-        dtb_offset = struct.unpack_from('<Q', b, 0x66c)[0]
-        dtb_size = struct.unpack_from('<I', b, 0x668)[0]
-        assert rec_dtbo_size == 2081, (rec_dtbo_size, rec_dtbo_offset)
-        assert b[rec_dtbo_offset:rec_dtbo_offset + 4] == bytes.fromhex('d7b7ab1e')
-        assert b[dtb_offset:dtb_offset + 4] == bytes.fromhex('d00dfeed')
-        assert dtb_size == 123943, dtb_size
-        print(f'header: recovery_dtbo offset=0x{rec_dtbo_offset:x} size={rec_dtbo_size}; dtb offset=0x{dtb_offset:x} size={dtb_size}')
+        p = Path('workspace/recovery-built.img')
+        b = p.read_bytes()
+        if b[-64:-60] == b'AVBf':
+            b = b[:struct.unpack_from('>Q', b, len(b) - 52)[0]]
+            p.write_bytes(b)
         PY
+        python3 validate_recovery_layout.py workspace/recovery-built.img
         python3 workspace/external/avb/avbtool.py add_hash_footer \
-          --image workspace/recovery-body.img \
+          --image workspace/recovery-built.img \
           --partition_name recovery \
           --partition_size 41943040 \
           --key workspace/external/avb/test/data/testkey_rsa4096.pem \
           --algorithm SHA256_RSA4096 \
           --rollback_index 1 \
           --salt 19ba94899ebe2e1f3a9d0527d109806381184c3cef35396f7d3b6c1f37932a88
-        mv workspace/recovery-body.img workspace/out/target/product/P963F05/recovery.img
+        mv workspace/recovery-built.img workspace/out/target/product/P963F05/recovery.img
         python3 workspace/external/avb/avbtool.py info_image --image workspace/out/target/product/P963F05/recovery.img | head -35
 
     - name: Collect artifacts
