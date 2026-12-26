@@ -63,6 +63,13 @@ jobs:
       with:
         swap-size-gb: 12
 
+    - name: Apply Unisoc legacy DRM backend
+      run: |
+        test -f workspace/bootable/recovery/minuitwrp/graphics_drm.cpp
+        cp device/prebuilt/graphics_drm.cpp.sprd_legacy_kms_fixed \
+          workspace/bootable/recovery/minuitwrp/graphics_drm.cpp
+      working-directory: ${{ github.workspace }}
+
     - name: Build recovery image
       run: |
         source build/envsetup.sh
@@ -77,6 +84,21 @@ jobs:
       run: |
         cp workspace/out/target/product/P963F05/recovery.img workspace/recovery-built.img
         python3 wrap_sprd_dt_table.py workspace/recovery-built.img --output workspace/recovery-body.img
+        python3 - <<'PY'
+        import struct
+        p = 'workspace/recovery-body.img'
+        b = bytearray(open(p, 'rb').read())
+        page = struct.unpack_from('<I', b, 36)[0]
+        rec_dtbo_size = struct.unpack_from('<I', b, 0x660)[0]
+        rec_dtbo_offset = struct.unpack_from('<Q', b, 0x664)[0]
+        dtb_offset = struct.unpack_from('<Q', b, 0x66c)[0]
+        dtb_size = struct.unpack_from('<I', b, 0x668)[0]
+        assert rec_dtbo_size == 2081, (rec_dtbo_size, rec_dtbo_offset)
+        assert b[rec_dtbo_offset:rec_dtbo_offset + 4] == bytes.fromhex('d7b7ab1e')
+        assert b[dtb_offset:dtb_offset + 4] == bytes.fromhex('d00dfeed')
+        assert dtb_size == 123943, dtb_size
+        print(f'header: recovery_dtbo offset=0x{rec_dtbo_offset:x} size={rec_dtbo_size}; dtb offset=0x{dtb_offset:x} size={dtb_size}')
+        PY
         python3 workspace/external/avb/avbtool.py add_hash_footer \
           --image workspace/recovery-body.img \
           --partition_name recovery \
