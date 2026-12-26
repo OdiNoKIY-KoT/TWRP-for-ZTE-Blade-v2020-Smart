@@ -86,6 +86,7 @@ TARGET_BOARD_PLATFORM := sp9863a
 BOARD_USES_RECOVERY_AS_BOOT := true
 TARGET_NO_RECOVERY := true
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
+TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery.fstab
 TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_USE_F2FS := true
 BOARD_HAS_NO_REAL_SDCARD := true
@@ -112,12 +113,31 @@ BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
 BUILD_BROKEN_MISSING_REQUIRED_MODULES := true
 RELAX_USES_LIBRARY_CHECK := true
 
-# Crypto: userdata is f2fs with encryptable=footer (legacy FDE, not metadata encryption)
-# NOTE: twrp-12.1 dropped FDE support (libopenaes gone) - build without crypto first;
-# data will be unmountable but all raw-partition backup/flash/fastbootd works.
-TW_INCLUDE_CRYPTO := false
-TW_INCLUDE_CRYPTO_FBE := false
-TW_INCLUDE_FBE := false
+# UA/B10 stock uses FBE (fileencryption=aes-256-xts) with a separate metadata
+# partition for the Unisoc Trusty keymaster. Android 10 uses fscrypt policy v1.
+TW_INCLUDE_CRYPTO := true
+TW_INCLUDE_CRYPTO_FBE := true
+TW_INCLUDE_FBE := true
+TW_INCLUDE_FBE_METADATA_DECRYPT := false
+TW_USE_FSCRYPT_POLICY := 1
+TW_FORCE_KEYMASTER_VER := true
+
+# Android 10 Unisoc Trusty HALs used by FBE decryption. These are copied from
+# the device's system/vendor partitions by the recovery-root prebuilt overlay.
+TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += \
+    $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.gatekeeper@1.0.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.keymaster@3.0.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.keymaster@4.0.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/libgatekeeper.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/libkeymaster_messages.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/libkeymaster_portable.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/libpuresoftkeymasterdevice.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/libsoftkeymasterdevice.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/libkeymaster4.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/libkeymaster4support.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/libkernelbootcp.trusty.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/libkey.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/libtrusty.so
 PLATFORM_VERSION := 10
 PLATFORM_SECURITY_PATCH := 2021-11-05
 VENDOR_SECURITY_PATCH := 2021-11-05

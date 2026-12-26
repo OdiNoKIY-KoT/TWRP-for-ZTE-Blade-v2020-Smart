@@ -9,6 +9,9 @@ on early-init
     setprop sys.usb.configfs 0
 
 on init
+    # TWRP logical partition aliases use /dev/block/bootdevice/by-name.
+    symlink /dev/block/platform/soc/soc:ap-ahb/20600000.sdio /dev/block/bootdevice
+
     export ANDROID_ROOT /system
     export ANDROID_DATA /data
     export EXTERNAL_STORAGE /sdcard

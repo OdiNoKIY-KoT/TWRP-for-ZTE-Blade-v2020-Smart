@@ -2,3 +2,36 @@
 import /init.recovery.common.rc
 import /init.recovery.usb.rc
 
+service keymaster-4-0 /system/bin/hw/android.hardware.keymaster@4.0-unisoc.service
+    class early_hal
+    user root
+    group root drmrpc
+    disabled
+    seclabel u:r:recovery:s0
+
+service gatekeeper-1-0 /system/bin/hw/android.hardware.gatekeeper@1.0-service
+    class early_hal
+    user root
+    group root
+    disabled
+    seclabel u:r:recovery:s0
+
+on property:crypto.ready=1
+    start keymaster-4-0
+    start gatekeeper-1-0
+
+on property:hwservicemanager.ready=true
+    start keymaster-4-0
+    start gatekeeper-1-0
+
+on property:ro.crypto.state=unsupported
+    stop keymaster-4-0
+    stop gatekeeper-1-0
+
+# Normal TWRP boot does not enter the stock cali/factorytest actions, so start
+# the HIDL manager and the Android 10 Unisoc Trusty HALs here as well.
+on boot
+    start hwservicemanager
+    start keymaster-4-0
+    start gatekeeper-1-0
+
