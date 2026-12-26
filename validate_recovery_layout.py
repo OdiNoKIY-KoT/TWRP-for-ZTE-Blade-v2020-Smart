@@ -65,11 +65,17 @@ def main() -> None:
         fail("recovery_dtbo does not start with Spreadtrum DT table magic")
 
     expected_dtb_offset = recovery_dtbo_offset + align(recovery_dtbo_size)
+    # U-Boot calculates the file offset from the section layout and only
+    # warns when the physical dtb_addr field differs.  Validate the bytes at
+    # the calculated file offset, matching common/loader/loader_nvm.c.
     if dtb_addr != expected_dtb_offset:
-        fail(f"dtb_addr=0x{dtb_addr:x}, expected 0x{expected_dtb_offset:x}")
-    if image[dtb_addr:dtb_addr + 4] != FDT_MAGIC:
-        fail("main DTB is not a raw FDT at the header v2 dtb_addr")
-    actual_dtb_size = struct.unpack_from(">I", image, dtb_addr + 4)[0]
+        print(
+            f"warning: header dtb_addr=0x{dtb_addr:x}, "
+            f"file dtb offset=0x{expected_dtb_offset:x}"
+        )
+    if image[expected_dtb_offset:expected_dtb_offset + 4] != FDT_MAGIC:
+        fail("main DTB is not a raw FDT at the calculated file offset")
+    actual_dtb_size = struct.unpack_from(">I", image, expected_dtb_offset + 4)[0]
     if dtb_size != actual_dtb_size:
         fail(f"dtb_size={dtb_size}, raw FDT totalsize={actual_dtb_size}")
 
