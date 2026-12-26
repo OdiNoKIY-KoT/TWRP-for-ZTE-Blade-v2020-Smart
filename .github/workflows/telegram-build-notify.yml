@@ -1,0 +1,90 @@
+name: Notify Telegram about TWRP build
+
+on:
+  workflow_run:
+    workflows:
+      - "Build TWRP P963F05 recovery"
+      - "Build TWRP P963F05 as boot"
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Send build result to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          REPOSITORY: ${{ github.event.workflow_run.repository.full_name }}
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_STATUS: ${{ github.event.workflow_run.status }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          COMMIT_MESSAGE: ${{ github.event.workflow_run.head_commit.message }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+          chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
+          if not token or not chat_id:
+              print("Telegram secrets are not configured; notification skipped.")
+              raise SystemExit(0)
+
+          conclusion = os.environ.get("RUN_CONCLUSION") or os.environ.get("RUN_STATUS") or "unknown"
+          result_icon = {
+              "success": "✅",
+              "failure": "❌",
+              "cancelled": "⚪",
+              "skipped": "⚪",
+              "timed_out": "⏱️",
+          }.get(conclusion, "ℹ️")
+          commit_message = os.environ.get("COMMIT_MESSAGE", "").strip().replace("\x00", "")
+          if len(commit_message) > 400:
+              commit_message = commit_message[:397] + "..."
+
+          text = "\n".join([
+              f"{result_icon} TWRP build #{os.environ.get('RUN_NUMBER', '?')}",
+              f"Workflow: {os.environ.get('WORKFLOW_NAME', '?')}",
+              f"Result: {conclusion}",
+              f"Branch: {os.environ.get('RUN_BRANCH', '?')}",
+              f"Commit: {os.environ.get('RUN_SHA', '')[:12]}",
+              f"Attempt: {os.environ.get('RUN_ATTEMPT', '1')}",
+              f"Message: {commit_message or '(none)'}",
+              os.environ.get("RUN_URL", ""),
+          ])
+
+          endpoint = f"https://api.telegram.org/bot{token}/sendMessage"
+          payload = urllib.parse.urlencode({
+              "chat_id": chat_id,
+              "text": text,
+              "disable_web_page_preview": "true",
+          }).encode("utf-8")
+          request = urllib.request.Request(endpoint, data=payload, method="POST")
+          request.add_header("Content-Type", "application/x-www-form-urlencoded")
+
+          try:
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  result = json.loads(response.read().decode("utf-8"))
+          except urllib.error.HTTPError as error:
+              print(f"Telegram API HTTP error: {error.code}")
+              raise SystemExit(1)
+          except (urllib.error.URLError, TimeoutError):
+              print("Telegram API connection failed or timed out.")
+              raise SystemExit(1)
+
+          if not result.get("ok"):
+              print("Telegram API rejected the notification.")
+              raise SystemExit(1)
+          print("Telegram build notification sent.")
+          PY
